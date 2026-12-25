@@ -16,7 +16,7 @@ cd go-alert-rest-api
 cp .env.example .env    # optional, same values as the defaults
 ```
 
-### Start it — api on `:8080`, postgres on `:5432`
+### Start it — api on `:8080`, postgres on `127.0.0.1:5432`
 
 ```make
 make up
@@ -151,11 +151,11 @@ what `make cover` does.
 | --- | --- | --- |
 | `POST` | `/v1/measurements` | `{"sensor_id":42,"level":2100}` → `201` |
 | `GET` | `/v1/sensors/:id` | `{"id":42,"status":"ALERT"}`, `404` if unknown |
-| `GET` | `/v1/sensors/:id/measurements` | readings, newest first |
-| `GET` | `/v1/sensors/:id/alerts` | `[{"levels":[2100,2200,2300],"start_time":…}]` |
+| `GET` | `/v1/sensors/:id/measurements` | readings, newest first; `?limit=` 1–1000, default 100 |
+| `GET` | `/v1/sensors/:id/alerts` | `[{"levels":[2100,2200,2300],"start_time":…}]`; same `?limit=` |
 | `GET` | `/healthz` | `200`, or `503` if the database is unreachable |
 
-- Rejected requests: `{"error":"…"}` with a `4xx`.
+- Rejected requests: `{"error":"…"}` with a `4xx`; bodies over 4 KB get `413`.
 - Unexpected failures: `500`, with the cause in the log only.
 
 ## Configuration

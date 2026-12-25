@@ -59,6 +59,14 @@ func (r SensorRepository) ByID(_ context.Context, id uint) (domain.Sensor, error
 	return sensor, nil
 }
 
+func (r SensorRepository) Register(ctx context.Context, sensor domain.Sensor) error {
+	if _, err := r.ByID(ctx, sensor.ID); err == nil {
+		return nil
+	}
+
+	return r.Save(ctx, sensor)
+}
+
 func (r SensorRepository) Save(_ context.Context, sensor domain.Sensor) error {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
@@ -87,24 +95,11 @@ func (r MeasurementRepository) Add(_ context.Context, m *domain.Measurement) err
 	return nil
 }
 
+// Recent returns the newest measurements first, like the SQL repository.
 func (r MeasurementRepository) Recent(
-	ctx context.Context,
-	sensorID uint,
-	limit int,
-) ([]domain.Measurement, error) {
-	all, err := r.BySensor(ctx, sensorID)
-
-	if err != nil || len(all) <= limit {
-		return all, err
-	}
-
-	return all[:limit], nil
-}
-
-// BySensor returns the newest measurements first, like the SQL repository.
-func (r MeasurementRepository) BySensor(
 	_ context.Context,
 	sensorID uint,
+	limit int,
 ) ([]domain.Measurement, error) {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
@@ -118,7 +113,7 @@ func (r MeasurementRepository) BySensor(
 	}
 
 	slices.Reverse(out)
-	return out, nil
+	return out[:min(limit, len(out))], nil
 }
 
 type AlertRepository struct{ store *Store }
@@ -138,7 +133,11 @@ func (r AlertRepository) Add(_ context.Context, a *domain.Alert) error {
 }
 
 // BySensor returns the newest alerts first, like the SQL repository.
-func (r AlertRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Alert, error) {
+func (r AlertRepository) BySensor(
+	_ context.Context,
+	sensorID uint,
+	limit int,
+) ([]domain.Alert, error) {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
 
@@ -151,5 +150,5 @@ func (r AlertRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Al
 	}
 
 	slices.Reverse(out)
-	return out, nil
+	return out[:min(limit, len(out))], nil
 }

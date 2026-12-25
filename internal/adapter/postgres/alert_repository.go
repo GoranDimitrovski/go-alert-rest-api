@@ -56,11 +56,16 @@ func (a *AlertRepository) Add(ctx context.Context, alert *domain.Alert) error {
 	return nil
 }
 
-func (a *AlertRepository) BySensor(ctx context.Context, sensorID uint) ([]domain.Alert, error) {
+func (a *AlertRepository) BySensor(
+	ctx context.Context,
+	sensorID uint,
+	limit int,
+) ([]domain.Alert, error) {
 	var rows []alertRow
 	err := conn(ctx, a.db).
 		Where("sensor_id = ?", sensorID).
 		Order("start_time DESC, id DESC").
+		Limit(limit).
 		Find(&rows).Error
 
 	if err != nil {

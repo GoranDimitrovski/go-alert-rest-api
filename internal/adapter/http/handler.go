@@ -1,6 +1,8 @@
 package http
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -9,6 +11,12 @@ import (
 
 	"github.com/GoranDimitrovski/go-alert-rest-api/internal/app"
 	"github.com/GoranDimitrovski/go-alert-rest-api/internal/domain"
+)
+
+const (
+	maxBodyBytes = 4 << 10 // a reading is well under 100 bytes
+	defaultLimit = 100
+	maxLimit     = 1000
 )
 
 type handler struct {
@@ -20,7 +28,19 @@ type handler struct {
 func (h *handler) recordMeasurement(c *gin.Context) {
 	var req MeasurementRequest
 
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
+
 	if err := c.ShouldBindJSON(&req); err != nil {
+		var tooLarge *http.MaxBytesError
+
+		if errors.As(err, &tooLarge) {
+			c.JSON(
+				http.StatusRequestEntityTooLarge,
+				ErrorResponse{Error: "request body too large"},
+			)
+			return
+		}
+
 		// The validator's message names internal fields; keep it in the log.
 		log.Debug().Err(err).Msg("rejected measurement payload")
 		c.JSON(
@@ -47,7 +67,13 @@ func (h *handler) listMeasurements(c *gin.Context) {
 		return
 	}
 
-	measurements, err := h.measurements.BySensor(c.Request.Context(), sensorID)
+	limit, ok := limitQuery(c)
+
+	if !ok {
+		return
+	}
+
+	measurements, err := h.measurements.BySensor(c.Request.Context(), sensorID, limit)
 
 	if err != nil {
 		fail(c, err)
@@ -64,7 +90,13 @@ func (h *handler) listAlerts(c *gin.Context) {
 		return
 	}
 
-	alerts, err := h.alerts.BySensor(c.Request.Context(), sensorID)
+	limit, ok := limitQuery(c)
+
+	if !ok {
+		return
+	}
+
+	alerts, err := h.alerts.BySensor(c.Request.Context(), sensorID, limit)
 
 	if err != nil {
 		fail(c, err)
@@ -102,4 +134,20 @@ func sensorIDParam(c *gin.Context) (uint, bool) {
 	}
 
 	return uint(id), true
+}
+
+// limitQuery parses the optional ?limit= and, like sensorIDParam, answers the
+// request itself when it is malformed.
+func limitQuery(c *gin.Context) (int, bool) {
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", strconv.Itoa(defaultLimit)))
+
+	if err != nil || limit < 1 || limit > maxLimit {
+		c.JSON(
+			http.StatusBadRequest,
+			ErrorResponse{Error: fmt.Sprintf("limit must be between 1 and %d", maxLimit)},
+		)
+		return 0, false
+	}
+
+	return limit, true
 }

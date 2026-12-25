@@ -149,7 +149,7 @@ func TestPostMeasurementRejectsBadRequests(t *testing.T) {
 				t.Error("no error message in the response")
 			}
 
-			stored, _ := store.Measurements().BySensor(context.Background(), 1)
+			stored, _ := store.Measurements().Recent(context.Background(), 1, 10)
 
 			if len(stored) != 0 {
 				t.Errorf("measurements = %d, want 0 after a rejected request", len(stored))
@@ -283,4 +283,39 @@ func TestUnknownRoute(t *testing.T) {
 
 	assertStatus(t, call(t, router, http.MethodGet, "/v1/nope", ""), http.StatusNotFound)
 	assertStatus(t, call(t, router, http.MethodDelete, "/v1/measurements", ""), http.StatusNotFound)
+}
+
+func TestPostMeasurementRejectsLargeBody(t *testing.T) {
+	router, _ := testAPI(t, nil)
+	body := `{"x":"` + strings.Repeat("a", 1<<20) + `","sensor_id":1,"level":100}`
+
+	rec := call(t, router, http.MethodPost, "/v1/measurements", body)
+	assertStatus(t, rec, http.StatusRequestEntityTooLarge)
+}
+
+func TestListLimit(t *testing.T) {
+	router, _ := testAPI(t, nil)
+
+	// Every healthy reading ends the streak, so each round raises an alert.
+	for range 102 {
+		for _, level := range []string{"2100", "2200", "2300", "100"} {
+			post(t, router, `{"sensor_id":1,"level":`+level+`}`)
+		}
+	}
+
+	for _, list := range []string{"/v1/sensors/1/measurements", "/v1/sensors/1/alerts"} {
+		for query, want := range map[string]int{"": 100, "?limit=2": 2, "?limit=101": 101} {
+			rec := call(t, router, http.MethodGet, list+query, "")
+			assertStatus(t, rec, http.StatusOK)
+
+			if got := len(decode[[]json.RawMessage](t, rec)); got != want {
+				t.Errorf("GET %s returned %d, want %d", list+query, got, want)
+			}
+		}
+
+		for _, query := range []string{"?limit=0", "?limit=-1", "?limit=1001", "?limit=x", "?limit="} {
+			rec := call(t, router, http.MethodGet, list+query, "")
+			assertStatus(t, rec, http.StatusBadRequest)
+		}
+	}
 }

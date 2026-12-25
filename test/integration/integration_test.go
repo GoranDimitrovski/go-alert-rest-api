@@ -166,18 +166,18 @@ func TestMeasurementRepositoryOrdersAndLimits(t *testing.T) {
 		)
 	}
 
-	all, err := measurements.BySensor(ctx, 1)
+	all, err := measurements.Recent(ctx, 1, 10)
 
 	if err != nil {
 		t.Fatalf("BySensor() error = %v", err)
 	}
 
 	if len(all) != 4 {
-		t.Errorf("BySensor() returned %d, want 4", len(all))
+		t.Errorf("Recent() returned %d, want 4", len(all))
 	}
 
-	if other, _ := measurements.BySensor(ctx, 2); len(other) != 0 {
-		t.Errorf("BySensor(2) returned %d, want 0", len(other))
+	if other, _ := measurements.Recent(ctx, 2, 10); len(other) != 0 {
+		t.Errorf("Recent(2) returned %d, want 0", len(other))
 	}
 }
 
@@ -202,7 +202,7 @@ func TestAlertRepositoryKeepsLevelOrder(t *testing.T) {
 		t.Fatalf("Add() error = %v", err)
 	}
 
-	stored, err := repo.BySensor(ctx, 1)
+	stored, err := repo.BySensor(ctx, 1, 10)
 
 	if err != nil {
 		t.Fatalf("BySensor() error = %v", err)
@@ -251,7 +251,7 @@ func TestUnitOfWorkRollsBack(t *testing.T) {
 		t.Errorf("sensor survived the rollback: %v", err)
 	}
 
-	if stored, _ := measurements.BySensor(ctx, 1); len(stored) != 0 {
+	if stored, _ := measurements.Recent(ctx, 1, 10); len(stored) != 0 {
 		t.Errorf("measurements = %d, want 0 after a rollback", len(stored))
 	}
 }
@@ -370,7 +370,10 @@ func TestConcurrentReadingsRaiseOneAlert(t *testing.T) {
 	}
 
 	for sensorID := uint(1); sensorID <= 20; sensorID++ {
-		record(sensorID, 100)
+		// Half the sensors are unknown: they have no row to lock yet.
+		if sensorID%2 == 0 {
+			record(sensorID, 100)
+		}
 
 		var wg sync.WaitGroup
 
@@ -380,7 +383,7 @@ func TestConcurrentReadingsRaiseOneAlert(t *testing.T) {
 
 		wg.Wait()
 
-		raised, err := alerts.BySensor(ctx, sensorID)
+		raised, err := alerts.BySensor(ctx, sensorID, 10)
 
 		if err != nil {
 			t.Fatalf("BySensor() error = %v", err)

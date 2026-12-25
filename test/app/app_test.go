@@ -67,7 +67,7 @@ func TestRecordRegistersUnknownSensor(t *testing.T) {
 		t.Errorf("status = %q, want %q", got, domain.StatusOK)
 	}
 
-	if alerts, _ := store.Alerts().BySensor(context.Background(), 7); len(alerts) != 0 {
+	if alerts, _ := store.Alerts().BySensor(context.Background(), 7, 10); len(alerts) != 0 {
 		t.Errorf("alerts = %d, want 0", len(alerts))
 	}
 }
@@ -90,7 +90,7 @@ func TestRecordRaisesOneAlertPerStreak(t *testing.T) {
 		t.Fatalf("after three high readings status = %q, want %q", got, domain.StatusAlert)
 	}
 
-	alerts, _ := store.Alerts().BySensor(ctx, 1)
+	alerts, _ := store.Alerts().BySensor(ctx, 1, 10)
 
 	if len(alerts) != 1 {
 		t.Fatalf("alerts = %d, want 1", len(alerts))
@@ -107,7 +107,7 @@ func TestRecordRaisesOneAlertPerStreak(t *testing.T) {
 	// Staying unhealthy must not raise the same alert again.
 	record(t, service, 1, 2400)
 
-	if alerts, _ := store.Alerts().BySensor(ctx, 1); len(alerts) != 1 {
+	if alerts, _ := store.Alerts().BySensor(ctx, 1, 10); len(alerts) != 1 {
 		t.Errorf("alerts = %d, want 1 while still in alert", len(alerts))
 	}
 
@@ -122,7 +122,7 @@ func TestRecordRaisesOneAlertPerStreak(t *testing.T) {
 	record(t, service, 1, 2600)
 	record(t, service, 1, 2700)
 
-	if alerts, _ := store.Alerts().BySensor(ctx, 1); len(alerts) != 2 {
+	if alerts, _ := store.Alerts().BySensor(ctx, 1, 10); len(alerts) != 2 {
 		t.Errorf("alerts = %d, want 2 after a second streak", len(alerts))
 	}
 }
@@ -144,7 +144,7 @@ func TestRecordKeepsSensorsApart(t *testing.T) {
 		t.Errorf("sensor 2 status = %q, want %q", got, domain.StatusOK)
 	}
 
-	if alerts, _ := store.Alerts().BySensor(context.Background(), 2); len(alerts) != 0 {
+	if alerts, _ := store.Alerts().BySensor(context.Background(), 2, 10); len(alerts) != 0 {
 		t.Errorf("sensor 2 alerts = %d, want 0", len(alerts))
 	}
 }
@@ -171,7 +171,7 @@ func TestRecordRejectsInvalidInput(t *testing.T) {
 				t.Fatalf("Record() error = %v, want %v", err, tc.want)
 			}
 
-			stored, _ := store.Measurements().BySensor(context.Background(), tc.sensorID)
+			stored, _ := store.Measurements().Recent(context.Background(), tc.sensorID, 10)
 
 			if tc.want != nil && len(stored) != 0 {
 				t.Errorf("measurements = %d, want 0 after a rejected reading", len(stored))
@@ -203,7 +203,7 @@ func TestMeasurementsBySensorNewestFirst(t *testing.T) {
 		record(t, service, 1, level)
 	}
 
-	got, err := service.BySensor(context.Background(), 1)
+	got, err := service.BySensor(context.Background(), 1, 10)
 
 	if err != nil {
 		t.Fatalf("BySensor() error = %v", err)
@@ -244,7 +244,7 @@ func TestQueryServices(t *testing.T) {
 		t.Errorf("unknown sensor error = %v, want %v", err, domain.ErrNotFound)
 	}
 
-	alerts, err := app.NewAlertService(store.Alerts()).BySensor(ctx, 5)
+	alerts, err := app.NewAlertService(store.Alerts()).BySensor(ctx, 5, 10)
 
 	if err != nil {
 		t.Fatalf("AlertService.BySensor() error = %v", err)

@@ -51,8 +51,13 @@ func (s *MeasurementService) Record(
 		sensor, err := s.sensors.ByID(ctx, cmd.SensorID)
 
 		if errors.Is(err, domain.ErrNotFound) {
-			sensor = domain.NewSensor(cmd.SensorID)
-			err = s.sensors.Save(ctx, sensor)
+			// A concurrent first reading may win the insert, so read the sensor
+			// back: that takes the lock and sees what the other one stored.
+			if err := s.sensors.Register(ctx, domain.NewSensor(cmd.SensorID)); err != nil {
+				return err
+			}
+
+			sensor, err = s.sensors.ByID(ctx, cmd.SensorID)
 		}
 
 		if err != nil {
@@ -102,12 +107,13 @@ func (s *MeasurementService) Record(
 	return measurementDTO(m), nil
 }
 
-// BySensor lists every reading of a sensor, newest first.
+// BySensor lists at most limit readings of a sensor, newest first.
 func (s *MeasurementService) BySensor(
 	ctx context.Context,
 	sensorID uint,
+	limit int,
 ) ([]MeasurementDTO, error) {
-	measurements, err := s.measurements.BySensor(ctx, sensorID)
+	measurements, err := s.measurements.Recent(ctx, sensorID, limit)
 
 	if err != nil {
 		return nil, err

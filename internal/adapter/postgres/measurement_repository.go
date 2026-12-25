@@ -81,10 +81,3 @@ func (m *MeasurementRepository) Recent(
 
 	return toMeasurements(rows), nil
 }
-
-func (m *MeasurementRepository) BySensor(
-	ctx context.Context,
-	sensorID uint,
-) ([]domain.Measurement, error) {
-	return m.Recent(ctx, sensorID, -1) // -1 means no LIMIT in GORM
-}

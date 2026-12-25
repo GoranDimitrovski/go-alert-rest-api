@@ -52,6 +52,13 @@ func (s *SensorRepository) ByID(ctx context.Context, id uint) (domain.Sensor, er
 	return row.toDomain(), nil
 }
 
+// Register waits for a concurrent insert of the same sensor to commit, then does
+// nothing.
+func (s *SensorRepository) Register(ctx context.Context, sensor domain.Sensor) error {
+	row := sensorRow{ID: sensor.ID, Status: string(sensor.Status)}
+	return conn(ctx, s.db).Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
+}
+
 // Save inserts the sensor, or updates the status of one already registered.
 func (s *SensorRepository) Save(ctx context.Context, sensor domain.Sensor) error {
 	row := sensorRow{ID: sensor.ID, Status: string(sensor.Status)}
