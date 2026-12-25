@@ -127,6 +127,15 @@ what `make cover` does.
 | `make tidy` | `docker compose run --rm --no-deps go mod tidy` |
 | `make clean` | `docker compose down -v --rmi local && rm -f coverage.out` |
 
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+- `test` — golangci-lint, vet, and every suite with the race detector on PostgreSQL 19
+- `image` — builds the image, starts the stack and checks `/healthz`
+- On `main` only, that image is published as
+  `ghcr.io/gorandimitrovski/go-alert-rest-api`, tagged `latest` and with the commit SHA.
+
 ## Behaviour
 
 - A reading above **2000 ppm** is unhealthy.

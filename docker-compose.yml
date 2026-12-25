@@ -1,3 +1,5 @@
+name: go-alert-rest-api
+
 services:
   api:
     build:
