@@ -4,7 +4,7 @@ package memory
 
 import (
 	"context"
-	"sort"
+	"slices"
 	"sync"
 
 	"github.com/GoranDimitrovski/go-alert-rest-api/internal/domain"
@@ -110,7 +110,7 @@ func (r MeasurementRepository) BySensor(_ context.Context, sensorID uint) ([]dom
 		}
 	}
 
-	sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
+	slices.Reverse(out)
 	return out, nil
 }
 
@@ -130,6 +130,7 @@ func (r AlertRepository) Add(_ context.Context, a *domain.Alert) error {
 	return nil
 }
 
+// BySensor returns the newest alerts first, like the SQL repository.
 func (r AlertRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Alert, error) {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
@@ -142,5 +143,6 @@ func (r AlertRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Al
 		}
 	}
 
+	slices.Reverse(out)
 	return out, nil
 }

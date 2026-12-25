@@ -38,19 +38,17 @@ func NewMeasurementService(
 // alert when it turns unhealthy. Unknown sensors register themselves, which is
 // how devices come online.
 func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCommand) (MeasurementDTO, error) {
-	sensorID := cmd.SensorID
-
-	m, err := domain.NewMeasurement(sensorID, cmd.Level, s.now().UTC())
+	m, err := domain.NewMeasurement(cmd.SensorID, cmd.Level, s.now().UTC())
 
 	if err != nil {
 		return MeasurementDTO{}, err
 	}
 
 	err = s.uow.Do(ctx, func(ctx context.Context) error {
-		sensor, err := s.sensors.ByID(ctx, sensorID)
+		sensor, err := s.sensors.ByID(ctx, cmd.SensorID)
 
 		if errors.Is(err, domain.ErrNotFound) {
-			sensor = domain.NewSensor(sensorID)
+			sensor = domain.NewSensor(cmd.SensorID)
 			err = s.sensors.Save(ctx, sensor)
 		}
 
@@ -62,7 +60,7 @@ func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCo
 			return err
 		}
 
-		recent, err := s.measurements.Recent(ctx, sensorID, domain.AlertStreak)
+		recent, err := s.measurements.Recent(ctx, cmd.SensorID, domain.AlertStreak)
 
 		if err != nil {
 			return err

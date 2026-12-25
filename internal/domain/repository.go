@@ -3,7 +3,8 @@ package domain
 import "context"
 
 type SensorRepository interface {
-	// ByID returns ErrNotFound when the sensor is unknown.
+	// ByID returns ErrNotFound when the sensor is unknown. Inside a UnitOfWork
+	// it also holds the sensor until the work ends, serialising its readings.
 	ByID(ctx context.Context, id uint) (Sensor, error)
 	// Save inserts the sensor or updates the status of an existing one.
 	Save(ctx context.Context, sensor Sensor) error

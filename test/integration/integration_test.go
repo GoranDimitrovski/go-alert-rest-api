@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -332,6 +333,41 @@ func TestAPIOnPostgres(t *testing.T) {
 
 	if rows != 4 {
 		t.Errorf("measurement rows = %d, want 4", rows)
+	}
+}
+
+func TestConcurrentReadingsRaiseOneAlert(t *testing.T) {
+	ctx := context.Background()
+	db := openTestDB(t)
+	alerts := postgres.NewAlertRepository(db)
+	service := app.NewMeasurementService(
+		postgres.NewMeasurementRepository(db), postgres.NewSensorRepository(db), alerts, postgres.NewUnitOfWork(db))
+	record := func(sensorID, level uint) {
+		if _, err := service.Record(ctx, app.RecordMeasurementCommand{SensorID: sensorID, Level: level}); err != nil {
+			t.Errorf("Record() error = %v", err)
+		}
+	}
+
+	for sensorID := uint(1); sensorID <= 20; sensorID++ {
+		record(sensorID, 100)
+
+		var wg sync.WaitGroup
+
+		for range 8 {
+			wg.Go(func() { record(sensorID, 2500) })
+		}
+
+		wg.Wait()
+
+		raised, err := alerts.BySensor(ctx, sensorID)
+
+		if err != nil {
+			t.Fatalf("BySensor() error = %v", err)
+		}
+
+		if len(raised) != 1 {
+			t.Errorf("sensor %d: alerts = %d, want 1", sensorID, len(raised))
+		}
 	}
 }
 

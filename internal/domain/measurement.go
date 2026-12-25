@@ -2,6 +2,7 @@ package domain
 
 import (
 	"errors"
+	"math"
 	"time"
 )
 
@@ -9,7 +10,7 @@ import (
 const MaxLevel uint = 100_000
 
 var (
-	ErrInvalidSensor = errors.New("sensor id must be greater than zero")
+	ErrInvalidSensor = errors.New("sensor id must be between 1 and 9223372036854775807")
 	ErrInvalidLevel  = errors.New("level must be between 1 and 100000 ppm")
 )
 
@@ -21,7 +22,8 @@ type Measurement struct {
 }
 
 func NewMeasurement(sensorID, level uint, at time.Time) (Measurement, error) {
-	if sensorID == 0 {
+	// Ids are stored as a signed 64-bit integer.
+	if sensorID == 0 || uint64(sensorID) > math.MaxInt64 {
 		return Measurement{}, ErrInvalidSensor
 	}
 

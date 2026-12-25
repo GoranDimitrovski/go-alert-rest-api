@@ -30,10 +30,18 @@ type SensorRepository struct{ db *gorm.DB }
 
 func NewSensorRepository(db *gorm.DB) *SensorRepository { return &SensorRepository{db: db} }
 
+// ByID locks the row when called inside a unit of work, so concurrent readings
+// of one sensor are evaluated one after the other.
 func (s *SensorRepository) ByID(ctx context.Context, id uint) (domain.Sensor, error) {
+	db := conn(ctx, s.db)
+
+	if inTx(ctx) {
+		db = db.Clauses(clause.Locking{Strength: clause.LockingStrengthUpdate})
+	}
+
 	var row sensorRow
 
-	if err := conn(ctx, s.db).First(&row, id).Error; err != nil {
+	if err := db.First(&row, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return domain.Sensor{}, domain.ErrNotFound
 		}

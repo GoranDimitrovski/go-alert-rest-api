@@ -18,10 +18,10 @@ import (
 func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: gormlogger.New(zerologWriter{}, gormlogger.Config{
-			SlowThreshold: time.Second,
-			LogLevel:      gormlogger.Warn,
+			SlowThreshold:             time.Second,
+			LogLevel:                  gormlogger.Warn,
+			IgnoreRecordNotFoundError: true, // an unknown sensor is a normal case
 		}),
-		TranslateError:         true,
 		PrepareStmt:            true,
 		SkipDefaultTransaction: true,
 	})
@@ -68,13 +68,18 @@ type UnitOfWork struct{ db *gorm.DB }
 func NewUnitOfWork(db *gorm.DB) UnitOfWork { return UnitOfWork{db: db} }
 
 func (u UnitOfWork) Do(ctx context.Context, fn func(ctx context.Context) error) error {
-	if _, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
+	if inTx(ctx) {
 		return fn(ctx) // already inside a transaction
 	}
 
 	return u.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(context.WithValue(ctx, txKey{}, tx))
 	})
+}
+
+func inTx(ctx context.Context) bool {
+	_, ok := ctx.Value(txKey{}).(*gorm.DB)
+	return ok
 }
 
 // conn returns the transaction carried by ctx, or the plain connection pool.

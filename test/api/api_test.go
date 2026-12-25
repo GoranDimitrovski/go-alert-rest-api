@@ -129,6 +129,7 @@ func TestPostMeasurementRejectsBadRequests(t *testing.T) {
 		"missing sensor id":  `{"level":100}`,
 		"level zero":         `{"sensor_id":1,"level":0}`,
 		"level out of range": `{"sensor_id":1,"level":500000}`,
+		"sensor id too big":  `{"sensor_id":9223372036854775808,"level":100}`,
 		"wrong type":         `{"sensor_id":"one","level":100}`,
 	}
 
@@ -245,6 +246,13 @@ func TestUnknownSensor(t *testing.T) {
 			t.Errorf("GET %s body = %s, want []", path, body)
 		}
 	}
+}
+
+func TestLargeSensorIDIsReadable(t *testing.T) {
+	router, _ := testAPI(t, nil)
+
+	post(t, router, `{"sensor_id":9223372036854775807,"level":100}`)
+	assertStatus(t, call(t, router, http.MethodGet, "/v1/sensors/9223372036854775807", ""), http.StatusOK)
 }
 
 func TestInvalidSensorIDInPath(t *testing.T) {

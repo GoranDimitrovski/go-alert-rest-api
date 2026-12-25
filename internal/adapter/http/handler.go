@@ -91,7 +91,7 @@ func (h *handler) getSensor(c *gin.Context) {
 // sensorIDParam parses the path parameter and answers the request itself when
 // it is malformed.
 func sensorIDParam(c *gin.Context) (uint, bool) {
-	id, err := strconv.ParseUint(c.Param("sensor_id"), 10, 32)
+	id, err := strconv.ParseUint(c.Param("sensor_id"), 10, 63) // the range NewMeasurement accepts
 
 	if err != nil || id == 0 {
 		c.JSON(http.StatusBadRequest, ErrorResponse{Error: domain.ErrInvalidSensor.Error()})
