@@ -24,6 +24,7 @@ func NewAlert(streak []Measurement) (Alert, error) {
 	if len(streak) < AlertStreak {
 		return Alert{}, ErrShortStreak
 	}
+
 	streak = streak[:AlertStreak]
 
 	alert := Alert{
@@ -31,8 +32,10 @@ func NewAlert(streak []Measurement) (Alert, error) {
 		StartTime: streak[AlertStreak-1].RecordedAt,
 		EndTime:   streak[0].RecordedAt,
 	}
+
 	for i, m := range streak {
 		alert.Levels[AlertStreak-1-i] = m.Level
 	}
+
 	return alert, nil
 }

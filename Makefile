@@ -2,6 +2,7 @@
 COMPOSE := docker compose
 GO      := $(COMPOSE) run --rm --no-deps go
 GO_DB   := $(COMPOSE) run --rm go
+LINT    := $(COMPOSE) run --rm lint
 
 # gotestsum prints one line per test and a DONE summary; plain `go test` only
 # says "ok <package>". Override with FORMAT=pkgname for one line per package.
@@ -38,14 +39,14 @@ cover: ## Write coverage.out and print the summary
 	$(GO_DB) test -tags=integration -coverpkg=./internal/... -coverprofile=coverage.out ./...
 	$(GO) tool cover -func=coverage.out | tail -1
 
-lint: ## Run staticcheck over every build tag
-	$(GO) run honnef.co/go/tools/cmd/staticcheck@latest -tags=integration ./...
+lint: ## Run golangci-lint over every build tag (rules in .golangci.yml)
+	$(LINT) ./...
 
 vet: ## Run go vet over every build tag
 	$(GO) vet -tags=integration ./...
 
-fmt: ## Format the sources
-	$(GO) fmt ./...
+fmt: ## Format the sources (gofmt + blank lines)
+	$(LINT) --fix --enable-only wsl_v5 ./...
 
 tidy: ## Tidy go.mod and go.sum
 	$(GO) mod tidy

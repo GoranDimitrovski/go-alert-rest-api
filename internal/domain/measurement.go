@@ -24,9 +24,11 @@ func NewMeasurement(sensorID, level uint, at time.Time) (Measurement, error) {
 	if sensorID == 0 {
 		return Measurement{}, ErrInvalidSensor
 	}
+
 	if level == 0 || level > MaxLevel {
 		return Measurement{}, ErrInvalidLevel
 	}
+
 	return Measurement{SensorID: sensorID, Level: level, RecordedAt: at}, nil
 }
 

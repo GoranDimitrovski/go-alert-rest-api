@@ -11,9 +11,11 @@ import (
 func newest(levels ...uint) []domain.Measurement {
 	out := make([]domain.Measurement, len(levels))
 	base := time.Date(2026, 9, 18, 10, 0, 0, 0, time.UTC)
+
 	for i, level := range levels {
 		out[i] = domain.Measurement{SensorID: 1, Level: level, RecordedAt: base.Add(-time.Duration(i) * 30 * time.Minute)}
 	}
+
 	return out
 }
 
@@ -46,15 +48,19 @@ func TestNewAlert(t *testing.T) {
 	recent := newest(2003, 2002, 2001) // newest first
 
 	alert, err := domain.NewAlert(recent)
+
 	if err != nil {
 		t.Fatalf("NewAlert() error = %v", err)
 	}
+
 	if want := ([domain.AlertStreak]uint{2001, 2002, 2003}); alert.Levels != want {
 		t.Errorf("Levels = %v, want %v (oldest first)", alert.Levels, want)
 	}
+
 	if !alert.StartTime.Equal(recent[domain.AlertStreak-1].RecordedAt) {
 		t.Errorf("StartTime = %v, want the oldest reading", alert.StartTime)
 	}
+
 	if !alert.EndTime.Equal(recent[0].RecordedAt) {
 		t.Errorf("EndTime = %v, want the newest reading", alert.EndTime)
 	}
@@ -66,12 +72,15 @@ func TestNewAlert(t *testing.T) {
 
 func TestNewMeasurementRejectsNonsense(t *testing.T) {
 	now := time.Now()
+
 	if _, err := domain.NewMeasurement(0, 100, now); err == nil {
 		t.Error("expected an error for sensor id 0")
 	}
+
 	if _, err := domain.NewMeasurement(1, 0, now); err == nil {
 		t.Error("expected an error for level 0")
 	}
+
 	if _, err := domain.NewMeasurement(1, domain.MaxLevel+1, now); err == nil {
 		t.Error("expected an error for an impossible level")
 	}

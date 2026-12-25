@@ -14,9 +14,11 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.Addr != ":8080" {
 		t.Errorf("Addr = %q, want %q", cfg.Addr, ":8080")
 	}
+
 	if cfg.ShutdownTimeout != 10*time.Second {
 		t.Errorf("ShutdownTimeout = %v, want 10s", cfg.ShutdownTimeout)
 	}
+
 	if !strings.HasPrefix(cfg.DSN, "postgres://") {
 		t.Errorf("DSN = %q, want a postgres URL", cfg.DSN)
 	}
@@ -37,12 +39,14 @@ func TestLoadFromEnvironment(t *testing.T) {
 	if cfg.Addr != ":9090" {
 		t.Errorf("Addr = %q, want %q", cfg.Addr, ":9090")
 	}
+
 	if cfg.ShutdownTimeout != 45*time.Second {
 		t.Errorf("ShutdownTimeout = %v, want 45s", cfg.ShutdownTimeout)
 	}
 
 	// A password with URL-hostile characters has to survive intact.
-	want := "postgres://alice:p%40ss%20word%2F%21@db.internal:6543/sensors?sslmode=require"
+	want := "postgres://alice:p%40ss%20word%2F%21@db.internal:6543/sensors?sslmode=require" //nolint:gosec // made-up credentials
+
 	if cfg.DSN != want {
 		t.Errorf("DSN  = %q\nwant = %q", cfg.DSN, want)
 	}
@@ -68,9 +72,11 @@ func TestRedactedHidesThePassword(t *testing.T) {
 	t.Setenv("DB_PASSWORD", "hunter2")
 
 	redacted := config.Load().Redacted()
+
 	if strings.Contains(redacted, "hunter2") {
 		t.Fatalf("Redacted() leaked the password: %q", redacted)
 	}
+
 	if !strings.Contains(redacted, "xxxxx") {
 		t.Errorf("Redacted() = %q, want a masked password", redacted)
 	}

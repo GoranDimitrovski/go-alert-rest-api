@@ -25,14 +25,17 @@ func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 		PrepareStmt:            true,
 		SkipDefaultTransaction: true,
 	})
+
 	if err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}
 
 	sqlDB, err := db.DB()
+
 	if err != nil {
 		return nil, err
 	}
+
 	sqlDB.SetMaxOpenConns(25)
 	sqlDB.SetMaxIdleConns(25)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
@@ -41,6 +44,7 @@ func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 	if err := sqlDB.PingContext(ctx); err != nil {
 		return nil, fmt.Errorf("ping: %w", err)
 	}
+
 	return db, nil
 }
 
@@ -67,6 +71,7 @@ func (u UnitOfWork) Do(ctx context.Context, fn func(ctx context.Context) error) 
 	if _, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
 		return fn(ctx) // already inside a transaction
 	}
+
 	return u.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(context.WithValue(ctx, txKey{}, tx))
 	})
@@ -77,23 +82,28 @@ func conn(ctx context.Context, db *gorm.DB) *gorm.DB {
 	if tx, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
 		return tx.WithContext(ctx)
 	}
+
 	return db.WithContext(ctx)
 }
 
 func Ping(db *gorm.DB) func(context.Context) error {
 	return func(ctx context.Context) error {
 		sqlDB, err := db.DB()
+
 		if err != nil {
 			return err
 		}
+
 		return sqlDB.PingContext(ctx)
 	}
 }
 
 func Close(db *gorm.DB) error {
 	sqlDB, err := db.DB()
+
 	if err != nil {
 		return err
 	}
+
 	return sqlDB.Close()
 }

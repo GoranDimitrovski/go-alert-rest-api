@@ -108,8 +108,8 @@ what `make cover` does.
 | `make test-integration` | the same, plus `-tags=integration -count=1` |
 | `make cover` | `docker compose run --rm go test -tags=integration -coverpkg=./internal/... -coverprofile=coverage.out ./...` |
 | `make vet` | `docker compose run --rm --no-deps go vet -tags=integration ./...` |
-| `make lint` | `docker compose run --rm --no-deps go run honnef.co/go/tools/cmd/staticcheck@latest -tags=integration ./...` |
-| `make fmt` | `docker compose run --rm --no-deps go fmt ./...` |
+| `make lint` | `docker compose run --rm lint ./...` |
+| `make fmt` | `docker compose run --rm lint --fix --enable-only wsl_v5 ./...` |
 | `make tidy` | `docker compose run --rm --no-deps go mod tidy` |
 | `make clean` | `docker compose down -v --rmi local && rm -f coverage.out` |
 

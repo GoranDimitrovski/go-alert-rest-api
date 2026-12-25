@@ -51,9 +51,11 @@ func (r SensorRepository) ByID(_ context.Context, id uint) (domain.Sensor, error
 	defer r.store.mu.Unlock()
 
 	sensor, ok := r.store.sensors[id]
+
 	if !ok {
 		return domain.Sensor{}, domain.ErrNotFound
 	}
+
 	return sensor, nil
 }
 
@@ -64,6 +66,7 @@ func (r SensorRepository) Save(_ context.Context, sensor domain.Sensor) error {
 	if r.store.FailWith != nil {
 		return r.store.FailWith
 	}
+
 	r.store.sensors[sensor.ID] = sensor
 	return nil
 }
@@ -77,6 +80,7 @@ func (r MeasurementRepository) Add(_ context.Context, m *domain.Measurement) err
 	if r.store.FailWith != nil {
 		return r.store.FailWith
 	}
+
 	r.store.nextID++
 	m.ID = r.store.nextID
 	r.store.measurements = append(r.store.measurements, *m)
@@ -85,9 +89,11 @@ func (r MeasurementRepository) Add(_ context.Context, m *domain.Measurement) err
 
 func (r MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit int) ([]domain.Measurement, error) {
 	all, err := r.BySensor(ctx, sensorID)
+
 	if err != nil || len(all) <= limit {
 		return all, err
 	}
+
 	return all[:limit], nil
 }
 
@@ -97,11 +103,13 @@ func (r MeasurementRepository) BySensor(_ context.Context, sensorID uint) ([]dom
 	defer r.store.mu.Unlock()
 
 	var out []domain.Measurement
+
 	for _, m := range r.store.measurements {
 		if m.SensorID == sensorID {
 			out = append(out, m)
 		}
 	}
+
 	sort.Slice(out, func(i, j int) bool { return out[i].ID > out[j].ID })
 	return out, nil
 }
@@ -115,6 +123,7 @@ func (r AlertRepository) Add(_ context.Context, a *domain.Alert) error {
 	if r.store.FailWith != nil {
 		return r.store.FailWith
 	}
+
 	r.store.nextID++
 	a.ID = r.store.nextID
 	r.store.alerts = append(r.store.alerts, *a)
@@ -126,10 +135,12 @@ func (r AlertRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Al
 	defer r.store.mu.Unlock()
 
 	var out []domain.Alert
+
 	for _, a := range r.store.alerts {
 		if a.SensorID == sensorID {
 			out = append(out, a)
 		}
 	}
+
 	return out, nil
 }

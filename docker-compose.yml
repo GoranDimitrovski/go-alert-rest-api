@@ -57,7 +57,20 @@ services:
       - gomodcache:/go/pkg/mod
       - gobuildcache:/root/.cache/go-build
 
+  # Linter: docker compose run --rm lint. Same rules as go-http-server.
+  lint:
+    profiles: ["tools"]
+    image: golangci/golangci-lint:v2.16.0
+    working_dir: /app
+    entrypoint: ["golangci-lint", "run"]
+    volumes:
+      - .:/app
+      - gomodcache:/go/pkg/mod
+      - gobuildcache:/root/.cache/go-build
+      - lintcache:/root/.cache/golangci-lint
+
 volumes:
   pgdata:
   gomodcache:
   gobuildcache:
+  lintcache:

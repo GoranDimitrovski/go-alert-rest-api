@@ -32,12 +32,15 @@ func NewSensorRepository(db *gorm.DB) *SensorRepository { return &SensorReposito
 
 func (s *SensorRepository) ByID(ctx context.Context, id uint) (domain.Sensor, error) {
 	var row sensorRow
+
 	if err := conn(ctx, s.db).First(&row, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return domain.Sensor{}, domain.ErrNotFound
 		}
+
 		return domain.Sensor{}, err
 	}
+
 	return row.toDomain(), nil
 }
 

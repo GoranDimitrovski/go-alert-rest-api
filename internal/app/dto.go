@@ -41,9 +41,11 @@ func measurementDTO(m domain.Measurement) MeasurementDTO {
 
 func measurementDTOs(measurements []domain.Measurement) []MeasurementDTO {
 	out := make([]MeasurementDTO, len(measurements))
+
 	for i, m := range measurements {
 		out[i] = measurementDTO(m)
 	}
+
 	return out
 }
 
@@ -53,6 +55,7 @@ func sensorDTO(s domain.Sensor) SensorDTO {
 
 func alertDTOs(alerts []domain.Alert) []AlertDTO {
 	out := make([]AlertDTO, len(alerts))
+
 	for i, a := range alerts {
 		out[i] = AlertDTO{
 			ID:        a.ID,
@@ -62,5 +65,6 @@ func alertDTOs(alerts []domain.Alert) []AlertDTO {
 			EndTime:   a.EndTime,
 		}
 	}
+
 	return out
 }

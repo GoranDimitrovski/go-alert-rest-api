@@ -41,13 +41,16 @@ func EvaluateStatus(recent []Measurement) Status {
 	if len(recent) == 0 || !recent[0].Unhealthy() {
 		return StatusOK
 	}
+
 	if len(recent) < AlertStreak {
 		return StatusWarn
 	}
+
 	for _, m := range recent[:AlertStreak] {
 		if !m.Unhealthy() {
 			return StatusWarn
 		}
 	}
+
 	return StatusAlert
 }

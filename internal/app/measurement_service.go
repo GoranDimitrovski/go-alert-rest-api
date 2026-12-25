@@ -41,16 +41,19 @@ func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCo
 	sensorID := cmd.SensorID
 
 	m, err := domain.NewMeasurement(sensorID, cmd.Level, s.now().UTC())
+
 	if err != nil {
 		return MeasurementDTO{}, err
 	}
 
 	err = s.uow.Do(ctx, func(ctx context.Context) error {
 		sensor, err := s.sensors.ByID(ctx, sensorID)
+
 		if errors.Is(err, domain.ErrNotFound) {
 			sensor = domain.NewSensor(sensorID)
 			err = s.sensors.Save(ctx, sensor)
 		}
+
 		if err != nil {
 			return err
 		}
@@ -60,41 +63,51 @@ func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCo
 		}
 
 		recent, err := s.measurements.Recent(ctx, sensorID, domain.AlertStreak)
+
 		if err != nil {
 			return err
 		}
 
 		status := domain.EvaluateStatus(recent)
+
 		if status == sensor.Status {
 			return nil
 		}
 
 		sensor.Status = status
+
 		if err := s.sensors.Save(ctx, sensor); err != nil {
 			return err
 		}
+
 		if status != domain.StatusAlert {
 			return nil
 		}
 
 		// The status changed to ALERT, so this streak has not been reported yet.
 		alert, err := domain.NewAlert(recent)
+
 		if err != nil {
 			return err
 		}
+
 		return s.alerts.Add(ctx, &alert)
 	})
+
 	if err != nil {
 		return MeasurementDTO{}, err
 	}
+
 	return measurementDTO(m), nil
 }
 
 // BySensor lists every reading of a sensor, newest first.
 func (s *MeasurementService) BySensor(ctx context.Context, sensorID uint) ([]MeasurementDTO, error) {
 	measurements, err := s.measurements.BySensor(ctx, sensorID)
+
 	if err != nil {
 		return nil, err
 	}
+
 	return measurementDTOs(measurements), nil
 }

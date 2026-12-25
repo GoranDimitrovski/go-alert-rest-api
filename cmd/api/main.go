@@ -40,9 +40,11 @@ func run() error {
 
 	log.Info().Str("dsn", cfg.Redacted()).Msg("connecting to database")
 	db, err := postgres.Open(dialCtx, cfg.DSN)
+
 	if err != nil {
 		return err
 	}
+
 	if err := postgres.Migrate(db); err != nil {
 		return err
 	}
@@ -69,11 +71,14 @@ func run() error {
 	}
 
 	serverErr := make(chan error, 1)
+
 	go func() {
 		log.Info().Str("addr", server.Addr).Msg("listening")
+
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 		}
+
 		close(serverErr)
 	}()
 
@@ -86,17 +91,21 @@ func run() error {
 
 	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancelShutdown()
+
 	if err := server.Shutdown(shutdownCtx); err != nil {
 		return err
 	}
+
 	return postgres.Close(db)
 }
 
 func setupLogging(level string) {
 	parsed, err := zerolog.ParseLevel(level)
+
 	if err != nil {
 		parsed = zerolog.InfoLevel
 	}
+
 	zerolog.SetGlobalLevel(parsed)
 	log.Logger = zerolog.New(os.Stdout).With().Timestamp().Logger()
 	gin.SetMode(gin.ReleaseMode)

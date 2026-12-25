@@ -25,9 +25,11 @@ func (r measurementRow) toDomain() domain.Measurement {
 
 func toMeasurements(rows []measurementRow) []domain.Measurement {
 	out := make([]domain.Measurement, len(rows))
+
 	for i, row := range rows {
 		out[i] = row.toDomain()
 	}
+
 	return out
 }
 
@@ -45,9 +47,11 @@ func (m *MeasurementRepository) Add(ctx context.Context, measurement *domain.Mea
 		Level:      measurement.Level,
 		RecordedAt: measurement.RecordedAt,
 	}
+
 	if err := conn(ctx, m.db).Omit("Sensor").Create(&row).Error; err != nil {
 		return err
 	}
+
 	measurement.ID = row.ID
 	return nil
 }
@@ -61,9 +65,11 @@ func (m *MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit
 		Order("recorded_at DESC, id DESC").
 		Limit(limit).
 		Find(&rows).Error
+
 	if err != nil {
 		return nil, err
 	}
+
 	return toMeasurements(rows), nil
 }
 
@@ -73,8 +79,10 @@ func (m *MeasurementRepository) BySensor(ctx context.Context, sensorID uint) ([]
 		Where("sensor_id = ?", sensorID).
 		Order("recorded_at DESC, id DESC").
 		Find(&rows).Error
+
 	if err != nil {
 		return nil, err
 	}
+
 	return toMeasurements(rows), nil
 }
