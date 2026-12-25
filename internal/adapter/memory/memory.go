@@ -87,7 +87,11 @@ func (r MeasurementRepository) Add(_ context.Context, m *domain.Measurement) err
 	return nil
 }
 
-func (r MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit int) ([]domain.Measurement, error) {
+func (r MeasurementRepository) Recent(
+	ctx context.Context,
+	sensorID uint,
+	limit int,
+) ([]domain.Measurement, error) {
 	all, err := r.BySensor(ctx, sensorID)
 
 	if err != nil || len(all) <= limit {
@@ -98,7 +102,10 @@ func (r MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit 
 }
 
 // BySensor returns the newest measurements first, like the SQL repository.
-func (r MeasurementRepository) BySensor(_ context.Context, sensorID uint) ([]domain.Measurement, error) {
+func (r MeasurementRepository) BySensor(
+	_ context.Context,
+	sensorID uint,
+) ([]domain.Measurement, error) {
 	r.store.mu.Lock()
 	defer r.store.mu.Unlock()
 

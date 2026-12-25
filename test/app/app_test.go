@@ -11,13 +11,25 @@ import (
 )
 
 func newMeasurementService(store *memory.Store) *app.MeasurementService {
-	return app.NewMeasurementService(store.Measurements(), store.Sensors(), store.Alerts(), store.UnitOfWork())
+	return app.NewMeasurementService(
+		store.Measurements(),
+		store.Sensors(),
+		store.Alerts(),
+		store.UnitOfWork(),
+	)
 }
 
 // record fails the test if the reading is rejected.
-func record(t *testing.T, service *app.MeasurementService, sensorID, level uint) app.MeasurementDTO {
+func record(
+	t *testing.T,
+	service *app.MeasurementService,
+	sensorID, level uint,
+) app.MeasurementDTO {
 	t.Helper()
-	m, err := service.Record(context.Background(), app.RecordMeasurementCommand{SensorID: sensorID, Level: level})
+	m, err := service.Record(
+		context.Background(),
+		app.RecordMeasurementCommand{SensorID: sensorID, Level: level},
+	)
 
 	if err != nil {
 		t.Fatalf("Record(%d, %d) error = %v", sensorID, level, err)
@@ -151,7 +163,9 @@ func TestRecordRejectsInvalidInput(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			store := memory.New()
-			_, err := newMeasurementService(store).Record(context.Background(), app.RecordMeasurementCommand{SensorID: tc.sensorID, Level: tc.level})
+			service := newMeasurementService(store)
+			cmd := app.RecordMeasurementCommand{SensorID: tc.sensorID, Level: tc.level}
+			_, err := service.Record(context.Background(), cmd)
 
 			if !errors.Is(err, tc.want) {
 				t.Fatalf("Record() error = %v, want %v", err, tc.want)
@@ -170,7 +184,11 @@ func TestRecordPropagatesRepositoryFailure(t *testing.T) {
 	store := memory.New()
 	store.FailWith = errors.New("database is down")
 
-	_, err := newMeasurementService(store).Record(context.Background(), app.RecordMeasurementCommand{SensorID: 1, Level: 100})
+	service := newMeasurementService(store)
+	_, err := service.Record(
+		context.Background(),
+		app.RecordMeasurementCommand{SensorID: 1, Level: 100},
+	)
 
 	if err == nil || err.Error() != "database is down" {
 		t.Fatalf("Record() error = %v, want the repository error", err)
@@ -220,7 +238,9 @@ func TestQueryServices(t *testing.T) {
 		t.Errorf("status = %q, want %q", sensor.Status, domain.StatusAlert)
 	}
 
-	if _, err := app.NewSensorService(store.Sensors()).ByID(ctx, 404); !errors.Is(err, domain.ErrNotFound) {
+	_, err = app.NewSensorService(store.Sensors()).ByID(ctx, 404)
+
+	if !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("unknown sensor error = %v, want %v", err, domain.ErrNotFound)
 	}
 

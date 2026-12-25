@@ -20,7 +20,12 @@ type measurementRow struct {
 func (measurementRow) TableName() string { return "measurement" }
 
 func (r measurementRow) toDomain() domain.Measurement {
-	return domain.Measurement{ID: r.ID, SensorID: r.SensorID, Level: r.Level, RecordedAt: r.RecordedAt}
+	return domain.Measurement{
+		ID:         r.ID,
+		SensorID:   r.SensorID,
+		Level:      r.Level,
+		RecordedAt: r.RecordedAt,
+	}
 }
 
 func toMeasurements(rows []measurementRow) []domain.Measurement {
@@ -58,7 +63,11 @@ func (m *MeasurementRepository) Add(ctx context.Context, measurement *domain.Mea
 
 // Recent returns the newest measurements first, the order the domain evaluates
 // streaks in.
-func (m *MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit int) ([]domain.Measurement, error) {
+func (m *MeasurementRepository) Recent(
+	ctx context.Context,
+	sensorID uint,
+	limit int,
+) ([]domain.Measurement, error) {
 	var rows []measurementRow
 	err := conn(ctx, m.db).
 		Where("sensor_id = ?", sensorID).
@@ -73,6 +82,9 @@ func (m *MeasurementRepository) Recent(ctx context.Context, sensorID uint, limit
 	return toMeasurements(rows), nil
 }
 
-func (m *MeasurementRepository) BySensor(ctx context.Context, sensorID uint) ([]domain.Measurement, error) {
+func (m *MeasurementRepository) BySensor(
+	ctx context.Context,
+	sensorID uint,
+) ([]domain.Measurement, error) {
 	return m.Recent(ctx, sensorID, -1) // -1 means no LIMIT in GORM
 }

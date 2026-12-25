@@ -31,3 +31,9 @@ linters:
 formatters:
   enable:
     - gofmt
+    - golines # wraps long lines
+  settings:
+    golines:
+      max-len: 100
+      tab-len: 4
+      reformat-tags: false

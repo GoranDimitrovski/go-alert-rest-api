@@ -13,7 +13,11 @@ func newest(levels ...uint) []domain.Measurement {
 	base := time.Date(2026, 9, 18, 10, 0, 0, 0, time.UTC)
 
 	for i, level := range levels {
-		out[i] = domain.Measurement{SensorID: 1, Level: level, RecordedAt: base.Add(-time.Duration(i) * 30 * time.Minute)}
+		out[i] = domain.Measurement{
+			SensorID:   1,
+			Level:      level,
+			RecordedAt: base.Add(-time.Duration(i) * 30 * time.Minute),
+		}
 	}
 
 	return out

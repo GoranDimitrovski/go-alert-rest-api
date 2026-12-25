@@ -45,7 +45,8 @@ lint: ## Run golangci-lint over every build tag (rules in .golangci.yml)
 vet: ## Run go vet over every build tag
 	$(GO) vet -tags=integration ./...
 
-fmt: ## Format the sources (gofmt + blank lines)
+fmt: ## Format the sources (gofmt, long lines, blank lines)
+	$(COMPOSE) run --rm --entrypoint golangci-lint lint fmt
 	$(LINT) --fix --enable-only wsl_v5 ./...
 
 tidy: ## Tidy go.mod and go.sum

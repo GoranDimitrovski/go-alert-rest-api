@@ -37,7 +37,10 @@ func NewMeasurementService(
 // Record stores a reading, re-evaluates the sensor's status and raises an
 // alert when it turns unhealthy. Unknown sensors register themselves, which is
 // how devices come online.
-func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCommand) (MeasurementDTO, error) {
+func (s *MeasurementService) Record(
+	ctx context.Context,
+	cmd RecordMeasurementCommand,
+) (MeasurementDTO, error) {
 	m, err := domain.NewMeasurement(cmd.SensorID, cmd.Level, s.now().UTC())
 
 	if err != nil {
@@ -100,7 +103,10 @@ func (s *MeasurementService) Record(ctx context.Context, cmd RecordMeasurementCo
 }
 
 // BySensor lists every reading of a sensor, newest first.
-func (s *MeasurementService) BySensor(ctx context.Context, sensorID uint) ([]MeasurementDTO, error) {
+func (s *MeasurementService) BySensor(
+	ctx context.Context,
+	sensorID uint,
+) ([]MeasurementDTO, error) {
 	measurements, err := s.measurements.BySensor(ctx, sensorID)
 
 	if err != nil {

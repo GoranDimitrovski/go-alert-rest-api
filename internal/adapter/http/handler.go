@@ -23,7 +23,10 @@ func (h *handler) recordMeasurement(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		// The validator's message names internal fields; keep it in the log.
 		log.Debug().Err(err).Msg("rejected measurement payload")
-		c.JSON(http.StatusBadRequest, ErrorResponse{Error: "body must be {\"sensor_id\": <uint>, \"level\": <uint>}"})
+		c.JSON(
+			http.StatusBadRequest,
+			ErrorResponse{Error: `body must be {"sensor_id": <uint>, "level": <uint>}`},
+		)
 		return
 	}
 

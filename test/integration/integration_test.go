@@ -73,7 +73,9 @@ func openTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("migrating: %v", err)
 	}
 
-	if err := db.Exec("TRUNCATE alert, measurement, sensor RESTART IDENTITY CASCADE").Error; err != nil {
+	err = db.Exec("TRUNCATE alert, measurement, sensor RESTART IDENTITY CASCADE").Error
+
+	if err != nil {
 		t.Fatalf("truncating: %v", err)
 	}
 
@@ -125,7 +127,11 @@ func TestMeasurementRepositoryOrdersAndLimits(t *testing.T) {
 	base := time.Now().UTC().Truncate(time.Millisecond)
 
 	for i, level := range []uint{100, 200, 300, 400} {
-		m := domain.Measurement{SensorID: 1, Level: level, RecordedAt: base.Add(time.Duration(i) * time.Minute)}
+		m := domain.Measurement{
+			SensorID:   1,
+			Level:      level,
+			RecordedAt: base.Add(time.Duration(i) * time.Minute),
+		}
 
 		if err := measurements.Add(ctx, &m); err != nil {
 			t.Fatalf("Add() error = %v", err)
@@ -146,12 +152,18 @@ func TestMeasurementRepositoryOrdersAndLimits(t *testing.T) {
 		t.Fatalf("Recent() returned %d, want %d", len(recent), domain.AlertStreak)
 	}
 
-	if got := []uint{recent[0].Level, recent[1].Level, recent[2].Level}; got[0] != 400 || got[1] != 300 || got[2] != 200 {
+	got := [3]uint{recent[0].Level, recent[1].Level, recent[2].Level}
+
+	if got != [3]uint{400, 300, 200} {
 		t.Errorf("Recent() levels = %v, want [400 300 200] (newest first)", got)
 	}
 
 	if !recent[0].RecordedAt.Equal(base.Add(3 * time.Minute)) {
-		t.Errorf("RecordedAt = %v, want %v back from postgres unchanged", recent[0].RecordedAt, base.Add(3*time.Minute))
+		t.Errorf(
+			"RecordedAt = %v, want %v back from postgres unchanged",
+			recent[0].RecordedAt,
+			base.Add(3*time.Minute),
+		)
 	}
 
 	all, err := measurements.BySensor(ctx, 1)
@@ -287,7 +299,9 @@ func TestAPIOnPostgres(t *testing.T) {
 	}
 
 	// An unknown sensor registers itself on its first reading.
-	if rec := call(http.MethodPost, "/v1/measurements", `{"sensor_id":3,"level":1000}`); rec.Code != http.StatusCreated {
+	rec := call(http.MethodPost, "/v1/measurements", `{"sensor_id":3,"level":1000}`)
+
+	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST = %d, want 201 (%s)", rec.Code, rec.Body)
 	}
 
@@ -310,7 +324,7 @@ func TestAPIOnPostgres(t *testing.T) {
 	}
 
 	var raised []httpadapter.AlertResponse
-	rec := call(http.MethodGet, "/v1/sensors/3/alerts", "")
+	rec = call(http.MethodGet, "/v1/sensors/3/alerts", "")
 
 	if err := json.Unmarshal(rec.Body.Bytes(), &raised); err != nil {
 		t.Fatalf("decoding alerts: %v", err)
@@ -341,9 +355,16 @@ func TestConcurrentReadingsRaiseOneAlert(t *testing.T) {
 	db := openTestDB(t)
 	alerts := postgres.NewAlertRepository(db)
 	service := app.NewMeasurementService(
-		postgres.NewMeasurementRepository(db), postgres.NewSensorRepository(db), alerts, postgres.NewUnitOfWork(db))
+		postgres.NewMeasurementRepository(db),
+		postgres.NewSensorRepository(db),
+		alerts,
+		postgres.NewUnitOfWork(db),
+	)
 	record := func(sensorID, level uint) {
-		if _, err := service.Record(ctx, app.RecordMeasurementCommand{SensorID: sensorID, Level: level}); err != nil {
+		if _, err := service.Record(
+			ctx,
+			app.RecordMeasurementCommand{SensorID: sensorID, Level: level},
+		); err != nil {
 			t.Errorf("Record() error = %v", err)
 		}
 	}

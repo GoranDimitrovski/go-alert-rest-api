@@ -28,7 +28,12 @@ func testAPI(t *testing.T, pingErr error) (*gin.Engine, *memory.Store) {
 
 	store := memory.New()
 	router := httpadapter.NewRouter(
-		app.NewMeasurementService(store.Measurements(), store.Sensors(), store.Alerts(), store.UnitOfWork()),
+		app.NewMeasurementService(
+			store.Measurements(),
+			store.Sensors(),
+			store.Alerts(),
+			store.UnitOfWork(),
+		),
 		app.NewAlertService(store.Alerts()),
 		app.NewSensorService(store.Sensors()),
 		func(context.Context) error { return pingErr },
@@ -252,13 +257,22 @@ func TestLargeSensorIDIsReadable(t *testing.T) {
 	router, _ := testAPI(t, nil)
 
 	post(t, router, `{"sensor_id":9223372036854775807,"level":100}`)
-	assertStatus(t, call(t, router, http.MethodGet, "/v1/sensors/9223372036854775807", ""), http.StatusOK)
+	assertStatus(
+		t,
+		call(t, router, http.MethodGet, "/v1/sensors/9223372036854775807", ""),
+		http.StatusOK,
+	)
 }
 
 func TestInvalidSensorIDInPath(t *testing.T) {
 	router, _ := testAPI(t, nil)
 
-	for _, path := range []string{"/v1/sensors/abc", "/v1/sensors/0", "/v1/sensors/-1", "/v1/sensors/99999999999999999999/alerts"} {
+	for _, path := range []string{
+		"/v1/sensors/abc",
+		"/v1/sensors/0",
+		"/v1/sensors/-1",
+		"/v1/sensors/99999999999999999999/alerts",
+	} {
 		rec := call(t, router, http.MethodGet, path, "")
 		assertStatus(t, rec, http.StatusBadRequest)
 	}

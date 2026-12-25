@@ -53,7 +53,12 @@ func newSensorResponse(s app.SensorDTO) SensorResponse {
 }
 
 func newMeasurementResponse(m app.MeasurementDTO) MeasurementResponse {
-	return MeasurementResponse{ID: m.ID, SensorID: m.SensorID, Level: m.Level, RecordedAt: m.RecordedAt}
+	return MeasurementResponse{
+		ID:         m.ID,
+		SensorID:   m.SensorID,
+		Level:      m.Level,
+		RecordedAt: m.RecordedAt,
+	}
 }
 
 func newMeasurementResponses(measurements []app.MeasurementDTO) []MeasurementResponse {

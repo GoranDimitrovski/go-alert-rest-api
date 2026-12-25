@@ -123,7 +123,7 @@ what `make cover` does.
 | `make cover` | `docker compose run --rm go test -tags=integration -coverpkg=./internal/... -coverprofile=coverage.out ./...` |
 | `make vet` | `docker compose run --rm --no-deps go vet -tags=integration ./...` |
 | `make lint` | `docker compose run --rm lint ./...` |
-| `make fmt` | `docker compose run --rm lint --fix --enable-only wsl_v5 ./...` |
+| `make fmt` | `docker compose run --rm --entrypoint golangci-lint lint fmt && docker compose run --rm lint --fix --enable-only wsl_v5 ./...` |
 | `make tidy` | `docker compose run --rm --no-deps go mod tidy` |
 | `make clean` | `docker compose down -v --rmi local && rm -f coverage.out` |
 
