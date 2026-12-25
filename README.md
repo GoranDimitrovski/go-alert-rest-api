@@ -1,7 +1,7 @@
 # go-alert-rest-api
 
 REST API that collects CO2 readings and alerts when a sensor stays unhealthy.
-Go 1.27 · gin · GORM · PostgreSQL 18, all in Docker.
+Go 1.27 · gin · GORM · PostgreSQL 19, all in Docker.
 
 ## Setup
 
@@ -23,6 +23,20 @@ make up
 ```
 
 ```bash
+docker compose up --build -d
+```
+
+### Coming from PostgreSQL 18
+
+PostgreSQL 19 refuses to start on a volume holding version 18 data. To keep the
+data, dump it **before** pulling this version, then restore it:
+
+```bash
+docker compose exec -T postgres pg_dump -U myuser alarm > alarm.sql   # still on 18
+# switch to this version; the next line deletes the old volume, so check alarm.sql first
+docker compose down -v
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U myuser -d alarm < alarm.sql
 docker compose up --build -d
 ```
 
@@ -71,7 +85,7 @@ docker compose run --rm --no-deps go tool cover -func=coverage.out
 PASS test/domain.TestEvaluateStatus/streak_broken (0.00s)
 PASS test/api.TestPostMeasurementRejectsBadRequests/level_zero (0.00s)
 ...
-DONE 46 tests in 0.018s
+DONE 48 tests in 0.018s
 ```
 
 - `FORMAT=pkgname make test` collapses it to one line per package.
