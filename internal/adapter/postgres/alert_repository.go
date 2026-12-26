@@ -47,25 +47,36 @@ func (a *AlertRepository) Add(ctx context.Context, alert *domain.Alert) error {
 		StartTime: alert.StartTime,
 		EndTime:   alert.EndTime,
 	}
+
 	if err := conn(ctx, a.db).Omit("Sensor").Create(&row).Error; err != nil {
 		return err
 	}
+
 	alert.ID = row.ID
 	return nil
 }
 
-func (a *AlertRepository) BySensor(ctx context.Context, sensorID uint) ([]domain.Alert, error) {
+func (a *AlertRepository) BySensor(
+	ctx context.Context,
+	sensorID uint,
+	limit int,
+) ([]domain.Alert, error) {
 	var rows []alertRow
 	err := conn(ctx, a.db).
 		Where("sensor_id = ?", sensorID).
 		Order("start_time DESC, id DESC").
+		Limit(limit).
 		Find(&rows).Error
+
 	if err != nil {
 		return nil, err
 	}
+
 	alerts := make([]domain.Alert, len(rows))
+
 	for i, row := range rows {
 		alerts[i] = row.toDomain()
 	}
+
 	return alerts, nil
 }

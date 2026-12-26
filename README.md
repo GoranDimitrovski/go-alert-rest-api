@@ -1,7 +1,7 @@
 # go-alert-rest-api
 
 REST API that collects CO2 readings and alerts when a sensor stays unhealthy.
-Go 1.27 · gin · GORM · PostgreSQL 18, all in Docker.
+Go 1.27 · gin · GORM · PostgreSQL 19, all in Docker.
 
 ## Setup
 
@@ -16,13 +16,27 @@ cd go-alert-rest-api
 cp .env.example .env    # optional, same values as the defaults
 ```
 
-### Start it — api on `:8080`, postgres on `:5432`
+### Start it — api on `:8080`, postgres on `127.0.0.1:5432`
 
 ```make
 make up
 ```
 
 ```bash
+docker compose up --build -d
+```
+
+### Coming from PostgreSQL 18
+
+PostgreSQL 19 refuses to start on a volume holding version 18 data. To keep the
+data, dump it **before** pulling this version, then restore it:
+
+```bash
+docker compose exec -T postgres pg_dump -U myuser alarm > alarm.sql   # still on 18
+# switch to this version; the next line deletes the old volume, so check alarm.sql first
+docker compose down -v
+docker compose up -d --wait postgres
+docker compose exec -T postgres psql -U myuser -d alarm < alarm.sql
 docker compose up --build -d
 ```
 
@@ -71,7 +85,7 @@ docker compose run --rm --no-deps go tool cover -func=coverage.out
 PASS test/domain.TestEvaluateStatus/streak_broken (0.00s)
 PASS test/api.TestPostMeasurementRejectsBadRequests/level_zero (0.00s)
 ...
-DONE 46 tests in 0.018s
+DONE 48 tests in 0.018s
 ```
 
 - `FORMAT=pkgname make test` collapses it to one line per package.
@@ -108,10 +122,19 @@ what `make cover` does.
 | `make test-integration` | the same, plus `-tags=integration -count=1` |
 | `make cover` | `docker compose run --rm go test -tags=integration -coverpkg=./internal/... -coverprofile=coverage.out ./...` |
 | `make vet` | `docker compose run --rm --no-deps go vet -tags=integration ./...` |
-| `make lint` | `docker compose run --rm --no-deps go run honnef.co/go/tools/cmd/staticcheck@latest -tags=integration ./...` |
-| `make fmt` | `docker compose run --rm --no-deps go fmt ./...` |
+| `make lint` | `docker compose run --rm lint ./...` |
+| `make fmt` | `docker compose run --rm --entrypoint golangci-lint lint fmt && docker compose run --rm lint --fix --enable-only wsl_v5 ./...` |
 | `make tidy` | `docker compose run --rm --no-deps go mod tidy` |
 | `make clean` | `docker compose down -v --rmi local && rm -f coverage.out` |
+
+## CI/CD
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`:
+
+- `test` — golangci-lint, vet, and every suite with the race detector on PostgreSQL 19
+- `image` — builds the image, starts the stack and checks `/healthz`
+- On `main` only, that image is published as
+  `ghcr.io/gorandimitrovski/go-alert-rest-api`, tagged `latest` and with the commit SHA.
 
 ## Behaviour
 
@@ -128,11 +151,11 @@ what `make cover` does.
 | --- | --- | --- |
 | `POST` | `/v1/measurements` | `{"sensor_id":42,"level":2100}` → `201` |
 | `GET` | `/v1/sensors/:id` | `{"id":42,"status":"ALERT"}`, `404` if unknown |
-| `GET` | `/v1/sensors/:id/measurements` | readings, newest first |
-| `GET` | `/v1/sensors/:id/alerts` | `[{"levels":[2100,2200,2300],"start_time":…}]` |
+| `GET` | `/v1/sensors/:id/measurements` | readings, newest first; `?limit=` 1–1000, default 100 |
+| `GET` | `/v1/sensors/:id/alerts` | `[{"levels":[2100,2200,2300],"start_time":…}]`; same `?limit=` |
 | `GET` | `/healthz` | `200`, or `503` if the database is unreachable |
 
-- Rejected requests: `{"error":"…"}` with a `4xx`.
+- Rejected requests: `{"error":"…"}` with a `4xx`; bodies over 4 KB get `413`.
 - Unexpected failures: `500`, with the cause in the log only.
 
 ## Configuration

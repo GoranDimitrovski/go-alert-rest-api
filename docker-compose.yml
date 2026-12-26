@@ -1,3 +1,5 @@
+name: go-alert-rest-api
+
 services:
   api:
     build:
@@ -14,19 +16,22 @@ services:
       DB_NAME: ${POSTGRES_DB:-alarm}
       DB_SSLMODE: ${DB_SSLMODE:-disable}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      SHUTDOWN_TIMEOUT: ${SHUTDOWN_TIMEOUT:-10s}
+    stop_grace_period: ${SHUTDOWN_TIMEOUT:-10s}
     depends_on:
       postgres:
         condition: service_healthy
 
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-alarm}
       POSTGRES_USER: ${POSTGRES_USER:-myuser}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mypassword}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Loopback only: the default password is public. The api does not need this port.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -57,7 +62,20 @@ services:
       - gomodcache:/go/pkg/mod
       - gobuildcache:/root/.cache/go-build
 
+  # Linter: docker compose run --rm lint. Same rules as go-http-server.
+  lint:
+    profiles: ["tools"]
+    image: golangci/golangci-lint:v2.16.0
+    working_dir: /app
+    entrypoint: ["golangci-lint", "run"]
+    volumes:
+      - .:/app
+      - gomodcache:/go/pkg/mod
+      - gobuildcache:/root/.cache/go-build
+      - lintcache:/root/.cache/golangci-lint
+
 volumes:
   pgdata:
   gomodcache:
   gobuildcache:
+  lintcache:

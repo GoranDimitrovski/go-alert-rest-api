@@ -53,19 +53,27 @@ func newSensorResponse(s app.SensorDTO) SensorResponse {
 }
 
 func newMeasurementResponse(m app.MeasurementDTO) MeasurementResponse {
-	return MeasurementResponse{ID: m.ID, SensorID: m.SensorID, Level: m.Level, RecordedAt: m.RecordedAt}
+	return MeasurementResponse{
+		ID:         m.ID,
+		SensorID:   m.SensorID,
+		Level:      m.Level,
+		RecordedAt: m.RecordedAt,
+	}
 }
 
 func newMeasurementResponses(measurements []app.MeasurementDTO) []MeasurementResponse {
 	out := make([]MeasurementResponse, 0, len(measurements))
+
 	for _, m := range measurements {
 		out = append(out, newMeasurementResponse(m))
 	}
+
 	return out
 }
 
 func newAlertResponses(alerts []app.AlertDTO) []AlertResponse {
 	out := make([]AlertResponse, 0, len(alerts))
+
 	for _, a := range alerts {
 		out = append(out, AlertResponse{
 			ID:        a.ID,
@@ -75,5 +83,6 @@ func newAlertResponses(alerts []app.AlertDTO) []AlertResponse {
 			EndTime:   a.EndTime,
 		})
 	}
+
 	return out
 }

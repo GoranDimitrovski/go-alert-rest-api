@@ -1,0 +1,39 @@
+version: "2"
+run:
+  build-tags:
+    - integration # lint the PostgreSQL suite too
+linters:
+  # On top of the defaults: errcheck, govet, ineffassign, staticcheck, unused.
+  enable:
+    - gosec
+    - wsl_v5
+  settings:
+    wsl_v5:
+      default: none
+      cuddle-max-statements: 0 # blank line before every code block, even `if err != nil`
+      enable:
+        - if
+        - for
+        - range
+        - switch
+        - type-switch
+        - select
+        - go
+        - after-go
+        - after-block # blank line after every code block
+    gosec:
+      excludes:
+        - G104 # duplicates errcheck
+        - G304 # the file path comes from operator config, not from requests
+  exclusions:
+    presets:
+      - std-error-handling # unchecked Close, os.Remove, etc.
+formatters:
+  enable:
+    - gofmt
+    - golines # wraps long lines
+  settings:
+    golines:
+      max-len: 100
+      tab-len: 4
+      reformat-tags: false

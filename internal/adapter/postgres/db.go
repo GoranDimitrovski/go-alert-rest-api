@@ -18,21 +18,24 @@ import (
 func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
 		Logger: gormlogger.New(zerologWriter{}, gormlogger.Config{
-			SlowThreshold: time.Second,
-			LogLevel:      gormlogger.Warn,
+			SlowThreshold:             time.Second,
+			LogLevel:                  gormlogger.Warn,
+			IgnoreRecordNotFoundError: true, // an unknown sensor is a normal case
 		}),
-		TranslateError:         true,
 		PrepareStmt:            true,
 		SkipDefaultTransaction: true,
 	})
+
 	if err != nil {
 		return nil, fmt.Errorf("connect: %w", err)
 	}
 
 	sqlDB, err := db.DB()
+
 	if err != nil {
 		return nil, err
 	}
+
 	sqlDB.SetMaxOpenConns(25)
 	sqlDB.SetMaxIdleConns(25)
 	sqlDB.SetConnMaxLifetime(30 * time.Minute)
@@ -41,6 +44,7 @@ func Open(ctx context.Context, dsn string) (*gorm.DB, error) {
 	if err := sqlDB.PingContext(ctx); err != nil {
 		return nil, fmt.Errorf("ping: %w", err)
 	}
+
 	return db, nil
 }
 
@@ -64,12 +68,18 @@ type UnitOfWork struct{ db *gorm.DB }
 func NewUnitOfWork(db *gorm.DB) UnitOfWork { return UnitOfWork{db: db} }
 
 func (u UnitOfWork) Do(ctx context.Context, fn func(ctx context.Context) error) error {
-	if _, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
+	if inTx(ctx) {
 		return fn(ctx) // already inside a transaction
 	}
+
 	return u.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		return fn(context.WithValue(ctx, txKey{}, tx))
 	})
+}
+
+func inTx(ctx context.Context) bool {
+	_, ok := ctx.Value(txKey{}).(*gorm.DB)
+	return ok
 }
 
 // conn returns the transaction carried by ctx, or the plain connection pool.
@@ -77,23 +87,28 @@ func conn(ctx context.Context, db *gorm.DB) *gorm.DB {
 	if tx, ok := ctx.Value(txKey{}).(*gorm.DB); ok {
 		return tx.WithContext(ctx)
 	}
+
 	return db.WithContext(ctx)
 }
 
 func Ping(db *gorm.DB) func(context.Context) error {
 	return func(ctx context.Context) error {
 		sqlDB, err := db.DB()
+
 		if err != nil {
 			return err
 		}
+
 		return sqlDB.PingContext(ctx)
 	}
 }
 
 func Close(db *gorm.DB) error {
 	sqlDB, err := db.DB()
+
 	if err != nil {
 		return err
 	}
+
 	return sqlDB.Close()
 }

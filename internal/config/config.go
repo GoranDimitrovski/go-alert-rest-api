@@ -39,22 +39,27 @@ func env(key, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok && value != "" {
 		return value
 	}
+
 	return fallback
 }
 
 func duration(key string, fallback time.Duration) time.Duration {
 	value, err := time.ParseDuration(env(key, ""))
+
 	if err != nil {
 		return fallback
 	}
+
 	return value
 }
 
 // Redacted returns the DSN with the password masked, safe to log.
 func (c Config) Redacted() string {
 	u, err := url.Parse(c.DSN)
+
 	if err != nil {
 		return ""
 	}
+
 	return u.Redacted()
 }

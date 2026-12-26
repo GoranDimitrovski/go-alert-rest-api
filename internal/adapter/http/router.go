@@ -33,6 +33,7 @@ func NewRouter(
 			c.JSON(http.StatusServiceUnavailable, ErrorResponse{Error: "database unavailable"})
 			return
 		}
+
 		c.JSON(http.StatusOK, HealthResponse{Status: "ok"})
 	})
 
@@ -55,9 +56,11 @@ func requestLogger() gin.HandlerFunc {
 		c.Next()
 
 		event := log.Info()
+
 		if c.Writer.Status() >= http.StatusInternalServerError {
 			event = log.Error()
 		}
+
 		event.
 			Str("method", c.Request.Method).
 			Str("path", c.Request.URL.Path).
